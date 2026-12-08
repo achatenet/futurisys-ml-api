@@ -1,0 +1,14 @@
+# Environnements virtuels & caches Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+
+# Variables d'environnement et secrets (CRITIQUE)
+.env
+
+# Fichiers OS et IDE
+.vscode/
+.DS_Store
+Thumbs.db
