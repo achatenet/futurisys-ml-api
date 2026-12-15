@@ -16,3 +16,6 @@ cd futurisys-ml-api
 uv venv
 .venv\Scripts\Activate.ps1
 uv pip install -r requirements.txt
+
+## Standards de code et d'expérimentation ML
+voir fichier STANDARDS.md
