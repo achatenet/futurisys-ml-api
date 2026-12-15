@@ -1,0 +1,54 @@
+name: Futurisys ML API - CI/CD
+
+on:
+  push:
+    branches: [ "main", "feature/**" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  ci-tests:
+    name: Tests Automatisés (CI)
+    runs-on: ubuntu-latest
+    environment: development
+
+    steps:
+      - name: 1. Récupération du code source
+        uses: actions/checkout@v4
+
+      - name: 2. Installation de Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 3. Installation des dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Exécution des tests Pytest
+        env:
+          APP_ENV: test
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          pytest -v
+
+  cd-deploy:
+    name: Validation & Déploiement (CD)
+    needs: ci-tests
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: 1. Récupération du code source
+        uses: actions/checkout@v4
+
+      - name: 2. Vérification de l'artefact modèle
+        env:
+          APP_ENV: production
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          test -f models/model.joblib
+          echo "Artefact validé. Prêt pour le déploiement (environnement : $APP_ENV)."
