@@ -12,3 +12,4 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+*.db # évite de commiter accidentellement un fichier SQLite de test

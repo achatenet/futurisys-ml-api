@@ -4,10 +4,14 @@ import joblib
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Security, status
 from fastapi.security import APIKeyHeader
+from sqlalchemy.orm import Session
 
+from src.database import Base, engine, get_db
+from src.db_models import PredictionLog
 from src.features import build_features_dataframe
 from src.schemas import EmployeeInput, PredictionOutput
 
+# 2. Initialisation (configuration, modèle, base de données)
 load_dotenv()
 
 API_KEY = os.getenv("API_KEY")
@@ -20,9 +24,11 @@ app = FastAPI(
     version="0.3.0",
 )
 
-# Chargement du pipeline ML au démarrage
+# 3. Chargement du pipeline ML au démarrage
 model = joblib.load(MODEL_PATH)
+Base.metadata.create_all(bind=engine) # S'assure que les tables existent au démarrage de l'API
 
+# 4. Sécurité (verify_api_key)
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
@@ -35,7 +41,7 @@ def verify_api_key(api_key: str = Security(api_key_header)) -> str:
         )
     return api_key
 
-
+# 5. Endpoints
 @app.get("/health", tags=["Monitoring"])
 def health_check():
     """Vérifie que l'API est en ligne et que le modèle est chargé."""
@@ -46,6 +52,7 @@ def health_check():
 def predict_attrition(
     employee: EmployeeInput,
     _: str = Depends(verify_api_key),
+    db: Session = Depends(get_db),
 ):
     """Prédit le risque de départ d'un collaborateur avec le seuil métier 0.35."""
     try:
@@ -54,6 +61,17 @@ def predict_attrition(
         prediction = int(proba >= DECISION_THRESHOLD)
         label = "Risque de départ" if prediction == 1 else "Collaborateur stable"
 
+        # Enregistrement dans la base de données
+        log_entry = PredictionLog(
+            input_data=employee.model_dump(),
+            prediction=prediction,
+            label=label,
+            probabilite_depart=round(proba, 4),
+            seuil_decision=DECISION_THRESHOLD,
+        )
+        db.add(log_entry)
+        db.commit()
+
         return PredictionOutput(
             prediction=prediction,
             label=label,
@@ -61,6 +79,7 @@ def predict_attrition(
             seuil_decision=DECISION_THRESHOLD,
         )
     except Exception as exc:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erreur lors de la prédiction : {exc}",
