@@ -46,6 +46,6 @@ class PredictionLog(Base):
     label = Column(String(50), nullable=False)
     probabilite_depart = Column(Float, nullable=False)
     seuil_decision = Column(Float, nullable=False)
-    model_version = Column(String(20), default="0.4.1", nullable=False)
+    model_version = Column(String(20), default="1.0.0", nullable=False)
 
     employee = relationship("Employee", back_populates="predictions")
