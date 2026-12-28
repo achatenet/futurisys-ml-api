@@ -32,7 +32,7 @@ jobs:
           APP_ENV: test
           API_KEY: ${{ secrets.API_KEY }}
         run: |
-          pytest -v
+          pytest -v --cov=src --cov-report=term-missing
 
   cd-deploy:
     name: Validation & Déploiement (CD)
